@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "xray": {
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/mcp-xray",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="26" y1="26" x2="230" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1221" />
+      <stop offset="55%" stop-color="#111C33" />
+      <stop offset="100%" stop-color="#171E3B" />
+    </linearGradient>
+    <linearGradient id="prismGrad" x1="60" y1="54" x2="196" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+    <linearGradient id="beamGrad" x1="44" y1="128" x2="212" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.2" />
+      <stop offset="30%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#FFFFFF" />
+      <stop offset="70%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.2" />
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="26" y1="26" x2="230" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.45" />
+    </linearGradient>
+  </defs>
+
+  <!-- Square badge with ~10% empty margin (26px inset on 256px canvas) -->
+  <rect x="26" y="26" width="204" height="204" rx="46" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="3" />
+
+  <!-- Subtle X-Ray scanner grid rings -->
+  <circle cx="128" cy="128" r="64" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="6 6" />
+  <circle cx="128" cy="128" r="42" stroke="#818CF8" stroke-opacity="0.25" stroke-width="2" />
+
+  <!-- Scanner corner brackets -->
+  <path d="M56 76 V58 H74" stroke="#22D3EE" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />
+  <path d="M200 76 V58 H182" stroke="#818CF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />
+  <path d="M56 180 V198 H74" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />
+  <path d="M200 180 V198 H182" stroke="#34D399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />
+
+  <!-- Geometric X-Ray Prism -->
+  <polygon
+    points="128,62 186,170 70,170"
+    fill="#0F172A"
+    fill-opacity="0.65"
+    stroke="url(#prismGrad)"
+    stroke-width="11"
+    stroke-linejoin="round"
+  />
+
+  <!-- Inner refracted rays -->
+  <line x1="128" y1="128" x2="178" y2="108" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+  <line x1="128" y1="128" x2="184" y2="144" stroke="#34D399" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+
+  <!-- Horizontal X-Ray Scan Beam -->
+  <line x1="46" y1="128" x2="210" y2="128" stroke="url(#beamGrad)" stroke-width="8" stroke-linecap="round" />
+
+  <!-- Prism Focal Core -->
+  <circle cx="128" cy="128" r="14" fill="#FFFFFF" />
+  <circle cx="128" cy="128" r="6" fill="#06B6D4" />
+</svg>

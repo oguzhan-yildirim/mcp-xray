@@ -1,0 +1,18 @@
+{
+  "name": "mcp-xray",
+  "displayName": "MCP X-Ray",
+  "version": "1.0.0",
+  "description": "Inspect, benchmark, and security-audit every MCP server across Antigravity, Claude Code, Cursor, and Codex — measure per-tool token tax, startup latency, tool-poisoning attacks, and simulate a Context Diet.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open MCP X-Ray and measure how many tokens per turn my MCP servers consume",
+    "Probe all my local stdio MCP servers and audit them for tool-poisoning or name collisions",
+    "Generate a Context Diet Plan to cut my MCP token overhead and boost my Health Grade"
+  ],
+  "author": {
+    "name": "Oğuzhan Yıldırım",
+    "url": "https://github.com/oguzhan-yildirim"
+  },
+  "homepage": "https://github.com/oguzhan-yildirim/mcp-xray",
+  "repository": "https://github.com/oguzhan-yildirim/mcp-xray.git"
+}
