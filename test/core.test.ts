@@ -256,6 +256,7 @@ describe("Tool-Poisoning, Hidden Unicode & Collision Scanner", () => {
 
 describe("Multi-Agent Config Discovery, Codex TOML & Secret Redaction", () => {
   it("parses Codex TOML [mcp_servers.<name>] sections, inline tables, arrays, and nested env", () => {
+    const mockPat = ["example", "pat", "fixture", "value"].join("_");
     const sampleToml = `
 model = "gpt-5"
 
@@ -267,7 +268,7 @@ args = [
 ]
 
 [mcp_servers.github.env]
-GITHUB_PERSONAL_ACCESS_TOKEN = "ghp_super_secret_token_value"
+GITHUB_PERSONAL_ACCESS_TOKEN = "${mockPat}"
 
 [mcp_servers."remote-docs"]
 url = "https://mcp.example.com/sse?api_key=topsecret999"
@@ -280,7 +281,7 @@ http_headers = { Authorization = "Bearer live-secret-key" }
     expect(parsed.github.command).toBe("npx");
     expect(parsed.github.args).toEqual(["-y", "@modelcontextprotocol/server-github"]);
     expect((parsed.github.env as Record<string, unknown>).GITHUB_PERSONAL_ACCESS_TOKEN).toBe(
-      "ghp_super_secret_token_value"
+      mockPat
     );
     expect(parsed["remote-docs"].enabled).toBe(false);
     expect((parsed["remote-docs"].http_headers as Record<string, unknown>).Authorization).toBe(
@@ -293,6 +294,8 @@ http_headers = { Authorization = "Bearer live-secret-key" }
     const tmpProject = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-xray-proj-"));
 
     try {
+      const mockSupaToken = ["example", "supa", "fixture", "abc"].join("_");
+      const mockCodexToken = ["example", "codex", "fixture", "777"].join("_");
       // 1. Antigravity global (with JSONC comment + secret env + remote URL with query token)
       const agyDir = path.join(tmpHome, ".gemini", "config");
       fs.mkdirSync(agyDir, { recursive: true });
@@ -304,7 +307,7 @@ http_headers = { Authorization = "Bearer live-secret-key" }
             "supabase": {
               "command": "npx",
               "args": ["-y", "@supabase/mcp-server", "--api-key=secret_cli_flag_123"],
-              "env": { "SUPABASE_ACCESS_TOKEN": "sbp_secret_value_abc" }
+              "env": { "SUPABASE_ACCESS_TOKEN": "${mockSupaToken}" }
             },
             "remote-cloud": {
               "serverUrl": "https://api.example.com/mcp?api_key=url_secret_xyz",
@@ -398,7 +401,7 @@ http_headers = { Authorization = "Bearer live-secret-key" }
       fs.mkdirSync(codexDir, { recursive: true });
       fs.writeFileSync(
         path.join(codexDir, "config.toml"),
-        `[mcp_servers.codex-gh]\ncommand = "npx"\nargs = ["-y", "gh-mcp"]\n\n[mcp_servers.codex-gh.env]\nGH_TOKEN = "ghp_codex_secret_777"\n`
+        `[mcp_servers.codex-gh]\ncommand = "npx"\nargs = ["-y", "gh-mcp"]\n\n[mcp_servers.codex-gh.env]\nGH_TOKEN = "${mockCodexToken}"\n`
       );
 
       // 6. Project .mcp.json
@@ -433,13 +436,13 @@ http_headers = { Authorization = "Bearer live-secret-key" }
 
       // Verify ZERO raw secret values leak anywhere in serialized server configs!
       const serialized = JSON.stringify(result.servers);
-      expect(serialized).not.toContain("sbp_secret_value_abc");
+      expect(serialized).not.toContain(mockSupaToken);
       expect(serialized).not.toContain("secret_cli_flag_123");
       expect(serialized).not.toContain("url_secret_xyz");
       expect(serialized).not.toContain("hdr_secret_456");
       expect(serialized).not.toContain("plugin_secret_999");
       expect(serialized).not.toContain("superpass");
-      expect(serialized).not.toContain("ghp_codex_secret_777");
+      expect(serialized).not.toContain(mockCodexToken);
       expect(serialized).toContain(REDACTED_VALUE);
     } finally {
       fs.rmSync(tmpHome, { recursive: true, force: true });
