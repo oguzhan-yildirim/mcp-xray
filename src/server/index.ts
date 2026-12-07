@@ -1,13 +1,15 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { XRayEngine } from "./engine.js";
 import { createMcpXRayServer, formatSnapshotMarkdown } from "./mcp-server.js";
+import { buildSarifLog, evaluateAuditPolicy, parseFailOnThreshold } from "./sarif.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 function parseCliFlags(argv: string[]): {
   command?: string;
@@ -37,6 +39,10 @@ function parseCliFlags(argv: string[]): {
             "project",
             "home-dir",
             "timeout",
+            "format",
+            "sarif-out",
+            "fail-on",
+            "max-tokens",
           ].includes(key)
         ) {
           flags[key] = next;
@@ -82,6 +88,11 @@ Options:
   --data-dir=<path>    Persistent cache/state directory (default: ~/.mcp-xray)
   --app-html=<path>    Custom path to built MCP App HTML
   --json               Print structured JSON output (for CI/scripting)
+  --format=<fmt>       Audit output format: markdown | json | sarif (OASIS SARIF 2.1.0)
+  --sarif              Shorthand for --format=sarif
+  --sarif-out=<path>   Write SARIF 2.1.0 report to disk (compatible with GitHub Code Scanning)
+  --fail-on=<sev>      CI exit code 2 threshold: critical | high | medium | low | none (default: critical)
+  --max-tokens=<N>     CI context-budget gate: exit code 3 if total MCP token tax exceeds N
   -h, --help           Show help
   -v, --version        Show version
 `.trim()
@@ -178,20 +189,67 @@ async function runCli(
 
     case "audit": {
       const shouldProbe = flags["no-probe"] !== true;
+      const formatRaw = getStringFlag(flags, "format")?.toLowerCase();
+      const outputFormat =
+        flags.sarif === true
+          ? "sarif"
+          : formatRaw ?? (asJson ? "json" : "markdown");
+      if (!["markdown", "json", "sarif"].includes(outputFormat)) {
+        console.error(
+          `Invalid --format value '${outputFormat}'. Expected one of: markdown, json, sarif.`
+        );
+        process.exit(1);
+      }
+
+      const failOn = parseFailOnThreshold(getStringFlag(flags, "fail-on"));
+      const maxTokensRaw = getStringFlag(flags, "max-tokens");
+      let maxTokens: number | undefined;
+      if (maxTokensRaw !== undefined) {
+        const parsedMax = Number(maxTokensRaw);
+        if (!Number.isFinite(parsedMax) || parsedMax < 0) {
+          console.error(`Invalid --max-tokens value '${maxTokensRaw}'. Expected a non-negative integer.`);
+          process.exit(1);
+        }
+        maxTokens = Math.floor(parsedMax);
+      }
+
       const snapshot = await engine.scan({
         probe: shouldProbe,
         timeoutMs,
         activeTab: "security",
       });
-      if (asJson) {
-        console.log(JSON.stringify(snapshot, null, 2));
-        return;
+
+      const sarifOut = getStringFlag(flags, "sarif-out");
+      const sarifLog =
+        outputFormat === "sarif" || sarifOut ? buildSarifLog(snapshot, VERSION) : undefined;
+
+      if (sarifOut && sarifLog) {
+        const resolvedOut = path.resolve(sarifOut);
+        fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
+        fs.writeFileSync(resolvedOut, JSON.stringify(sarifLog, null, 2) + "\n", "utf8");
       }
-      console.log("");
-      console.log(formatSnapshotMarkdown(snapshot));
-      console.log("");
-      if (snapshot.summary.criticalAlerts > 0) {
-        process.exitCode = 2;
+
+      if (outputFormat === "sarif" && sarifLog) {
+        console.log(JSON.stringify(sarifLog, null, 2));
+      } else if (outputFormat === "json") {
+        console.log(JSON.stringify(snapshot, null, 2));
+      } else {
+        console.log("");
+        console.log(formatSnapshotMarkdown(snapshot));
+        if (sarifOut) {
+          console.log(`\nSARIF 2.1.0 report written to: ${path.resolve(sarifOut)}`);
+        }
+        console.log("");
+      }
+
+      const policy = evaluateAuditPolicy(snapshot, { failOn, maxTokens });
+      if (!policy.passed) {
+        if (outputFormat === "markdown") {
+          for (const reason of policy.reasons) {
+            console.error(`[mcp-xray policy] FAIL: ${reason}`);
+          }
+        }
+        process.exitCode = policy.exitCode;
       }
       return;
     }

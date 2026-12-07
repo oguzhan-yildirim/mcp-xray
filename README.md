@@ -10,10 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oguzhan-yildirim/mcp-xray/actions"><img src="https://img.shields.io/badge/CI-passing-22c55e?style=flat-square" alt="CI Status" /></a>
+  <a href="https://github.com/oguzhan-yildirim/mcp-xray/actions/workflows/ci.yml"><img src="https://github.com/oguzhan-yildirim/mcp-xray/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/oguzhan-yildirim/mcp-xray/releases"><img src="https://img.shields.io/github/v/release/oguzhan-yildirim/mcp-xray?style=flat-square&color=f59e0b" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-06b6d4?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/MCP_App-SEP--1865-6366f1?style=flat-square" alt="MCP App" />
+  <img src="https://img.shields.io/badge/SARIF-2.1.0-22c55e?style=flat-square" alt="SARIF 2.1.0" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
+</p>
+
+<p align="center">
+  <img src="assets/preview.svg" alt="MCP X-Ray Token Tax, Latency, SARIF 2.1.0 and Tool-Poisoning Audit Preview" width="880" />
 </p>
 
 ---
@@ -117,8 +123,32 @@ npx mcp-xray probe filesystem
 # Full Tool-Poisoning, Collision & Context Diet Audit (exits code 2 on critical alerts)
 npx mcp-xray audit
 
-# Machine-readable JSON output for CI pipelines
+# Machine-readable JSON or OASIS SARIF 2.1.0 output for GitHub Code Scanning
 npx mcp-xray audit --json
+npx mcp-xray audit --format=sarif --sarif-out=mcp-xray.sarif
+
+# CI Policy Gates: fail on high+ alerts (exit 2) or context token tax over 12,000 tok/turn (exit 3)
+npx mcp-xray audit --fail-on=high --max-tokens=12000 --sarif-out=mcp-xray.sarif
+```
+
+### 4. GitHub Actions & Code Scanning CI Gate (SARIF 2.1.0)
+
+Block MCP tool-poisoning regressions and runaway context-token bloat directly on every Pull Request:
+
+```yaml
+- name: Audit MCP configs & export SARIF 2.1.0
+  run: |
+    npx -y github:oguzhan-yildirim/mcp-xray audit \
+      --config=.mcp.json \
+      --fail-on=high \
+      --max-tokens=15000 \
+      --sarif-out=mcp-xray.sarif
+
+- name: Upload SARIF to GitHub Security tab
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcp-xray.sarif
 ```
 
 ---

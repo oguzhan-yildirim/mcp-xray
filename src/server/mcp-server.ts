@@ -6,6 +6,7 @@ import type { DashboardTab, ProbedServerReport, XRaySnapshot } from "../shared/t
 import { buildXRaySnapshot } from "./analyzer.js";
 import { XRayEngine } from "./engine.js";
 import { buildReportFromRawTools, type RawMcpTool } from "./prober.js";
+import { buildSarifLog } from "./sarif.js";
 
 export const APP_URI = "ui://mcp-xray/app.html";
 export const APP_MIME_TYPE = "text/html;profile=mcp-app";
@@ -154,7 +155,7 @@ export function createMcpXRayServer(options: CreateMcpXRayServerOptions): {
   const server = new McpServer(
     {
       name: "mcp-xray",
-      version: "1.0.0",
+      version: "1.1.0",
     },
     {
       capabilities: {
@@ -376,6 +377,10 @@ export function createMcpXRayServer(options: CreateMcpXRayServerOptions): {
           )
           .optional()
           .describe("Optional inline MCP tool definitions to audit directly without spawning servers"),
+        format: z
+          .enum(["markdown", "sarif"])
+          .optional()
+          .describe("Output format: markdown (default) or sarif (OASIS SARIF 2.1.0 JSON for GitHub Code Scanning)"),
       },
       _meta: INLINE_META,
     },
@@ -428,6 +433,14 @@ export function createMcpXRayServer(options: CreateMcpXRayServerOptions): {
           activeTab: "security",
         });
 
+        if (args.format === "sarif") {
+          const sarif = buildSarifLog(snapshot, "1.1.0");
+          return {
+            content: [{ type: "text", text: JSON.stringify(sarif, null, 2) }],
+            structuredContent: sarif as unknown as Record<string, unknown>,
+          };
+        }
+
         return {
           content: [{ type: "text", text: formatSnapshotMarkdown(snapshot) }],
           structuredContent: snapshot as unknown as Record<string, unknown>,
@@ -441,6 +454,14 @@ export function createMcpXRayServer(options: CreateMcpXRayServerOptions): {
         projectDir: args?.projectDir,
         activeTab: "security",
       });
+
+      if (args?.format === "sarif") {
+        const sarif = buildSarifLog(snapshot, "1.1.0");
+        return {
+          content: [{ type: "text", text: JSON.stringify(sarif, null, 2) }],
+          structuredContent: sarif as unknown as Record<string, unknown>,
+        };
+      }
 
       return {
         content: [{ type: "text", text: formatSnapshotMarkdown(snapshot) }],

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -161,7 +161,7 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
       const versionOut = execFileSync(process.execPath, [serverJs, "--version"], {
         encoding: "utf8",
       }).trim();
-      expect(versionOut).toBe("1.0.0");
+      expect(versionOut).toBe("1.1.0");
 
       const scanOut = execFileSync(
         process.execPath,
@@ -171,6 +171,48 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
       const parsed = JSON.parse(scanOut) as XRaySnapshot;
       expect(parsed.summary.totalServers).toBe(3);
       expect(scanOut).not.toContain("super-secret-must-be-redacted");
+
+      // SARIF 2.1.0 CLI export + --fail-on=critical returns exit code 2
+      const sarifFile = path.join(tmpData, "report.sarif");
+      const sarifRun = spawnSync(
+        process.execPath,
+        [
+          serverJs,
+          "audit",
+          "--format=sarif",
+          `--sarif-out=${sarifFile}`,
+          "--fail-on=critical",
+          `--home-dir=${tmpHome}`,
+          `--data-dir=${tmpData}`,
+        ],
+        { encoding: "utf8" }
+      );
+      expect(sarifRun.status).toBe(2);
+      const sarifStdout = JSON.parse(sarifRun.stdout) as {
+        version: string;
+        runs: Array<{ results: unknown[]; tool: { driver: { version: string } } }>;
+      };
+      expect(sarifStdout.version).toBe("2.1.0");
+      expect(sarifStdout.runs[0].tool.driver.version).toBe("1.1.0");
+      expect(sarifStdout.runs[0].results.length).toBeGreaterThanOrEqual(3);
+      expect(fs.existsSync(sarifFile)).toBe(true);
+      expect(fs.readFileSync(sarifFile, "utf8")).not.toContain("super-secret-must-be-redacted");
+
+      // --fail-on=none + strict --max-tokens budget gate returns exit code 3
+      const budgetRun = spawnSync(
+        process.execPath,
+        [
+          serverJs,
+          "audit",
+          "--fail-on=none",
+          "--max-tokens=100",
+          `--home-dir=${tmpHome}`,
+          `--data-dir=${tmpData}`,
+        ],
+        { encoding: "utf8" }
+      );
+      expect(budgetRun.status).toBe(3);
+      expect(budgetRun.stderr).toContain("--max-tokens");
     } finally {
       fs.rmSync(tmpHome, { recursive: true, force: true });
       fs.rmSync(tmpData, { recursive: true, force: true });
