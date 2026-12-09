@@ -12,7 +12,9 @@
 <p align="center">
   <a href="https://github.com/oguzhan-yildirim/mcp-xray/actions/workflows/ci.yml"><img src="https://github.com/oguzhan-yildirim/mcp-xray/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/oguzhan-yildirim/mcp-xray/releases"><img src="https://img.shields.io/github/v/release/oguzhan-yildirim/mcp-xray?style=flat-square&color=f59e0b" alt="Latest Release" /></a>
+  <a href="https://www.npmjs.com/package/@oguzhan-yildirim/mcp-xray"><img src="https://img.shields.io/npm/v/@oguzhan-yildirim/mcp-xray?style=flat-square&color=cb3837&label=npm" alt="npm" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-06b6d4?style=flat-square" alt="MIT License" /></a>
+  <a href="https://glama.ai/mcp/servers/oguzhan-yildirim/mcp-xray"><img src="https://glama.ai/mcp/servers/oguzhan-yildirim/mcp-xray/badges/score.svg" alt="MCP X-Ray on Glama" /></a>
   <img src="https://img.shields.io/badge/MCP_App-SEP--1865-6366f1?style=flat-square" alt="MCP App" />
   <img src="https://img.shields.io/badge/SARIF-2.1.0-22c55e?style=flat-square" alt="SARIF 2.1.0" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
