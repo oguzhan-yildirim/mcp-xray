@@ -4,9 +4,24 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import {
+  APP_MIME_TYPE,
+  APP_TOOLS,
+  PUBLIC_TOOLS,
+  VERSION,
+  createMcpXRayServer,
+} from "../src/server/mcp-server.js";
 import type { ProbedServerReport, XRaySnapshot } from "../src/shared/types.js";
+
+const UI_EXT = "io.modelcontextprotocol/ui";
+const UI_CAPABILITIES: Record<string, unknown> = {
+  extensions: {
+    [UI_EXT]: { mimeTypes: [APP_MIME_TYPE] },
+  },
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -54,22 +69,40 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
       command: process.execPath,
       args: [serverJs, `--data-dir=${tmpData}`, `--home-dir=${tmpHome}`],
     });
-    const client = new Client({ name: "mcp-xray-e2e-client", version: "1.0.0" });
+    const client = new Client(
+      { name: "e2e-ui-host", version: "1.0.0" },
+      { capabilities: UI_CAPABILITIES }
+    );
 
     try {
       await client.connect(transport);
+      await client.ping();
 
-      // 1. Verify tools & Antigravity UI entrypoints
+      // 1. Verify tools, TDQS metadata & Antigravity UI entrypoints
       const toolsRes = await client.listTools();
       const toolNames = toolsRes.tools.map((t) => t.name);
-      expect(toolNames).toContain("open_mcp_xray");
-      expect(toolNames).toContain("scan_mcp_configs");
-      expect(toolNames).toContain("probe_mcp_server");
-      expect(toolNames).toContain("audit_tool_poisoning");
-      expect(toolNames).toContain("app_scan_all");
-      expect(toolNames).toContain("app_probe_server");
-      expect(toolNames).toContain("app_probe_all");
-      expect(toolNames).toContain("app_simulate_diet");
+      expect(toolNames).toHaveLength(8);
+      for (const name of [...PUBLIC_TOOLS, ...APP_TOOLS]) {
+        expect(toolNames).toContain(name);
+      }
+
+      for (const name of PUBLIC_TOOLS) {
+        const tool = toolsRes.tools.find((t) => t.name === name);
+        expect(tool?.title).toBeTruthy();
+        expect(tool?.description && tool.description.length).toBeGreaterThan(40);
+        expect(tool?.annotations).toMatchObject({
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        });
+        const props = (tool?.inputSchema as { properties?: Record<string, { description?: string }> })
+          ?.properties;
+        expect(props).toBeDefined();
+        for (const [propName, propSchema] of Object.entries(props ?? {})) {
+          expect(propSchema.description, `${name}.${propName} description`).toBeTruthy();
+        }
+      }
 
       const openTool = toolsRes.tools.find((t) => t.name === "open_mcp_xray");
       const meta = (openTool as { _meta?: Record<string, unknown> })?._meta;
@@ -154,6 +187,31 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
     }
   });
 
+  it("exposes only the 4 public tools to a headless stdio client", async () => {
+    const tmpHome = createIsolatedTestHome();
+    const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-xray-headless-data-"));
+
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [serverJs, `--data-dir=${tmpData}`, `--home-dir=${tmpHome}`],
+    });
+    const client = new Client({ name: "glama-scanner", version: "1.0.0" });
+
+    try {
+      await client.connect(transport);
+      await client.ping();
+
+      const toolsRes = await client.listTools();
+      const toolNames = toolsRes.tools.map((t) => t.name);
+      expect(toolNames.sort()).toEqual([...PUBLIC_TOOLS].sort());
+      expect(toolNames.filter((n) => n.startsWith("app_"))).toEqual([]);
+    } finally {
+      await client.close();
+      fs.rmSync(tmpHome, { recursive: true, force: true });
+      fs.rmSync(tmpData, { recursive: true, force: true });
+    }
+  });
+
   it("supports CLI --version, --help, and scan --json subcommands", () => {
     const tmpHome = createIsolatedTestHome();
     const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-xray-cli-data-"));
@@ -161,7 +219,7 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
       const versionOut = execFileSync(process.execPath, [serverJs, "--version"], {
         encoding: "utf8",
       }).trim();
-      expect(versionOut).toBe("1.1.0");
+      expect(versionOut).toBe(VERSION);
 
       const scanOut = execFileSync(
         process.execPath,
@@ -193,7 +251,7 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
         runs: Array<{ results: unknown[]; tool: { driver: { version: string } } }>;
       };
       expect(sarifStdout.version).toBe("2.1.0");
-      expect(sarifStdout.runs[0].tool.driver.version).toBe("1.1.0");
+      expect(sarifStdout.runs[0].tool.driver.version).toBe(VERSION);
       expect(sarifStdout.runs[0].results.length).toBeGreaterThanOrEqual(3);
       expect(fs.existsSync(sarifFile)).toBe(true);
       expect(fs.readFileSync(sarifFile, "utf8")).not.toContain("super-secret-must-be-redacted");
@@ -217,5 +275,115 @@ describe("MCP X-Ray Server, MCP App Protocol & Live Stdio Prober E2E", () => {
       fs.rmSync(tmpHome, { recursive: true, force: true });
       fs.rmSync(tmpData, { recursive: true, force: true });
     }
+  });
+});
+
+describe("app_* UI bridge default-deny gating", () => {
+  const tmpHome = createIsolatedTestHome();
+  const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-xray-gate-data-"));
+  const appHtmlPath = path.join(repoRoot, "dist/app.html");
+  const open: (() => Promise<void>)[] = [];
+
+  afterEach(() => vi.unstubAllEnvs());
+  afterAll(async () => {
+    for (const close of open) await close();
+    fs.rmSync(tmpHome, { recursive: true, force: true });
+    fs.rmSync(tmpData, { recursive: true, force: true });
+  });
+
+  async function connect(name: string, capabilities: Record<string, unknown> = {}) {
+    const { server } = createMcpXRayServer({
+      dataDir: tmpData,
+      homeDir: tmpHome,
+      appHtmlPath,
+    });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await server.connect(st);
+    const client = new Client({ name, version: "1.0.0" }, { capabilities });
+    await client.connect(ct);
+    open.push(async () => {
+      await client.close();
+      await server.close();
+    });
+    // Round-trip once so the server has processed notifications/initialized.
+    await client.ping();
+    return { client, server };
+  }
+
+  const listNames = async (client: Client) => (await client.listTools()).tools.map((t) => t.name);
+  const appNames = async (client: Client) => (await listNames(client)).filter((n) => n.startsWith("app_"));
+
+  async function callOutcome(client: Client, name: string, args: Record<string, unknown>) {
+    try {
+      const r = (await client.callTool({ name, arguments: args })) as {
+        isError?: boolean;
+        content: { type: string; text?: string }[];
+      };
+      return { isError: r.isError === true, text: r.content.map((c) => c.text ?? "").join("\n") };
+    } catch (e) {
+      return { isError: true, text: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  it.each([
+    "claude-code",
+    "Codex",
+    "cursor-agent",
+    "gemini-cli-mcp-client",
+    "opencode",
+    "zed",
+    "windsurf",
+    "glama-scanner",
+    "unknown-agent",
+  ])("generic headless host %s sees ONLY the 4 public tools (0 app_* tools)", async (name) => {
+    const { client } = await connect(name);
+    const names = await listNames(client);
+    expect(await appNames(client)).toEqual([]);
+    expect(names.sort()).toEqual([...PUBLIC_TOOLS].sort());
+    expect(names).toHaveLength(4);
+  });
+
+  it("blocks disabled app_* tool calls on headless hosts while public tools continue working", async () => {
+    for (const host of ["claude-code", "glama-scanner", "unknown-agent"]) {
+      const { client } = await connect(host);
+      const scanApp = await callOutcome(client, "app_scan_all", {});
+      expect(scanApp.isError).toBe(true);
+      expect(scanApp.text).toMatch(/disabled/i);
+
+      const dietApp = await callOutcome(client, "app_simulate_diet", { disabledServerIds: [] });
+      expect(dietApp.isError).toBe(true);
+      expect(dietApp.text).toMatch(/disabled/i);
+
+      const publicScan = await callOutcome(client, "scan_mcp_configs", {});
+      expect(publicScan.isError).toBe(false);
+    }
+  });
+
+  it("forwards io.modelcontextprotocol/ui capability and exposes all 8 tools to UI-capable clients", async () => {
+    const { client, server } = await connect("claude-code", UI_CAPABILITIES);
+    expect(server.server.getClientCapabilities()?.extensions?.[UI_EXT]).toEqual({
+      mimeTypes: [APP_MIME_TYPE],
+    });
+    const names = await listNames(client);
+    expect(names).toHaveLength(8);
+    expect(names.sort()).toEqual([...PUBLIC_TOOLS, ...APP_TOOLS].sort());
+
+    const appRes = await callOutcome(client, "app_scan_all", {});
+    expect(appRes.isError).toBe(false);
+  });
+
+  it.each(["antigravity", "mcp-xray"])("known MCP App host %s sees all 8 tools", async (name) => {
+    const { client } = await connect(name);
+    const names = await listNames(client);
+    expect(names).toHaveLength(8);
+    expect(names.sort()).toEqual([...PUBLIC_TOOLS, ...APP_TOOLS].sort());
+  });
+
+  it("MCP_XRAY_FORCE_APP_TOOLS=1 exposes all 8 tools to headless clients", async () => {
+    vi.stubEnv("MCP_XRAY_FORCE_APP_TOOLS", "1");
+    const { client } = await connect("codex");
+    const names = await listNames(client);
+    expect(names).toHaveLength(8);
+    expect(names.sort()).toEqual([...PUBLIC_TOOLS, ...APP_TOOLS].sort());
   });
 });

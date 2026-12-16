@@ -65,7 +65,7 @@ export const AppView: React.FC = () => {
   }, []);
 
   const { app, isConnected, error: connectError } = useApp({
-    appInfo: { name: "MCP X-Ray", version: "1.0.0" },
+    appInfo: { name: "MCP X-Ray", version: "1.1.1" },
     capabilities: {},
     onAppCreated: (createdApp) => {
       createdApp.ontoolinput = () => {

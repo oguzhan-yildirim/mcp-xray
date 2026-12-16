@@ -52,7 +52,7 @@ function makeSampleSnapshot() {
 describe("SARIF 2.1.0 Export & CI Audit Policy Gate", () => {
   it("generates a valid OASIS SARIF 2.1.0 log with deduplicated rules and fingerprints", () => {
     const snapshot = makeSampleSnapshot();
-    const sarif = buildSarifLog(snapshot, "1.1.0");
+    const sarif = buildSarifLog(snapshot, "1.1.1");
 
     expect(sarif.version).toBe("2.1.0");
     expect(sarif.$schema).toBe("https://json.schemastore.org/sarif-2.1.0.json");
@@ -60,7 +60,7 @@ describe("SARIF 2.1.0 Export & CI Audit Policy Gate", () => {
 
     const run = sarif.runs[0];
     expect(run.tool.driver.name).toBe("MCP X-Ray");
-    expect(run.tool.driver.version).toBe("1.1.0");
+    expect(run.tool.driver.version).toBe("1.1.1");
     expect(run.tool.driver.rules.length).toBeGreaterThanOrEqual(3);
     expect(run.results.length).toBeGreaterThanOrEqual(3);
 

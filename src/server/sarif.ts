@@ -125,7 +125,7 @@ function computeFingerprint(finding: SecurityFinding): string {
  * suitable for GitHub Code Scanning (`github/codeql-action/upload-sarif`)
  * and enterprise security pipelines.
  */
-export function buildSarifLog(snapshot: XRaySnapshot, version = "1.1.0"): SarifLog {
+export function buildSarifLog(snapshot: XRaySnapshot, version = "1.1.1"): SarifLog {
   const serverPathById = new Map<string, string>();
   for (const srv of snapshot.servers) {
     serverPathById.set(srv.id, srv.configPath);

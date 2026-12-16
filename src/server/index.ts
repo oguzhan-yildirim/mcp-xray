@@ -3,13 +3,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { XRayEngine } from "./engine.js";
-import { createMcpXRayServer, formatSnapshotMarkdown } from "./mcp-server.js";
+import { VERSION, createMcpXRayServer, formatSnapshotMarkdown } from "./mcp-server.js";
 import { buildSarifLog, evaluateAuditPolicy, parseFailOnThreshold } from "./sarif.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-const VERSION = "1.1.0";
 
 function parseCliFlags(argv: string[]): {
   command?: string;

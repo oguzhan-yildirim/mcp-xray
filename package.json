@@ -1,6 +1,6 @@
 {
   "name": "@oguzhan-yildirim/mcp-xray",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Inspect, benchmark, and security-audit every MCP server across Antigravity, Claude Code, Cursor & Codex — measure per-tool token tax, startup latency, tool-poisoning attacks, and simulate a Context Diet.",
   "type": "module",
   "license": "MIT",
@@ -40,6 +40,7 @@
     "assets",
     "skills",
     "plugin.json",
+    "glama.json",
     "mcp_config.json",
     "README.md",
     "LICENSE",
