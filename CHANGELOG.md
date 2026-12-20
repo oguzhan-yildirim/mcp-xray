@@ -4,7 +4,10 @@ All notable changes to **MCP X-Ray** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.1] - 2026-12-16
+## [1.1.1] - 2026-12-20
+
+### Added
+- **Official MCP Registry manifest (`server.json`):** Added and validated against `https://registry.modelcontextprotocol.io` (`mcp-publisher validate`) and bundled in npm tarballs.
 
 ### Changed & Hardened
 - **Strict default-deny gating for internal `app_*` UI bridge tools:** Enabled `app_scan_all`, `app_probe_server`, `app_probe_all`, and `app_simulate_diet` only when the MCP client advertises the `io.modelcontextprotocol/ui` extension capability, matches a known MCP App host (`antigravity` / `mcp-xray`), or sets `MCP_XRAY_FORCE_APP_TOOLS=1`. Headless and terminal MCP clients (Claude Code, Codex, Cursor, Windsurf, Cline, Glama, etc.) now receive only the 4 public tools (`open_mcp_xray`, `scan_mcp_configs`, `probe_mcp_server`, `audit_tool_poisoning`).
