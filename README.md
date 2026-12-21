@@ -4,6 +4,8 @@
 
 <h1 align="center">MCP X-Ray</h1>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-mcp-xray-b577bee2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-mcp-xray-b577bee2)
+
 <p align="center">
   <strong>See the hidden token tax, startup latency, and tool-poisoning risks inside your MCP servers.</strong><br/>
   Multi-agent MCP Profiler, Security Auditor &amp; Interactive Context Diet Simulator for <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>Cursor</strong>, and <strong>Codex</strong>.
