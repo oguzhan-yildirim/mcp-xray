@@ -4,8 +4,6 @@
 
 <h1 align="center">MCP X-Ray</h1>
 
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-mcp-xray-b577bee2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-mcp-xray-b577bee2)
-
 <p align="center">
   <strong>See the hidden token tax, startup latency, and tool-poisoning risks inside your MCP servers.</strong><br/>
   Multi-agent MCP Profiler, Security Auditor &amp; Interactive Context Diet Simulator for <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>Cursor</strong>, and <strong>Codex</strong>.
@@ -17,6 +15,7 @@
   <a href="https://www.npmjs.com/package/@oguzhan-yildirim/mcp-xray"><img src="https://img.shields.io/npm/v/@oguzhan-yildirim/mcp-xray?style=flat-square&color=cb3837&label=npm" alt="npm" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-06b6d4?style=flat-square" alt="MIT License" /></a>
   <a href="https://glama.ai/mcp/servers/oguzhan-yildirim/mcp-xray"><img src="https://glama.ai/mcp/servers/oguzhan-yildirim/mcp-xray/badges/score.svg" alt="MCP X-Ray on Glama" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-oguzhan-yildirim-mcp-xray-b577bee2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-oguzhan-yildirim-mcp-xray-b577bee2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
   <img src="https://img.shields.io/badge/MCP_App-SEP--1865-6366f1?style=flat-square" alt="MCP App" />
   <img src="https://img.shields.io/badge/SARIF-2.1.0-22c55e?style=flat-square" alt="SARIF 2.1.0" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20-34d399?style=flat-square" alt="Node 20+" />
