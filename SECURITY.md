@@ -6,7 +6,7 @@ Security fixes are applied to the latest released minor version of **MCP X-Ray**
 
 | Version | Supported |
 | :--- | :---: |
-| `1.1.1` (latest) | ✅ |
+| `1.2.0` (latest) | ✅ |
 
 ## Security Posture
 

@@ -91,6 +91,7 @@ Options:
   --sarif-out=<path>   Write SARIF 2.1.0 report to disk (compatible with GitHub Code Scanning)
   --fail-on=<sev>      CI exit code 2 threshold: critical | high | medium | low | none (default: critical)
   --max-tokens=<N>     CI context-budget gate: exit code 3 if total MCP token tax exceeds N
+  --step-summary[=p]   Append Markdown audit summary to $GITHUB_STEP_SUMMARY (or path p)
   -h, --help           Show help
   -v, --version        Show version
 `.trim()
@@ -241,6 +242,28 @@ async function runCli(
       }
 
       const policy = evaluateAuditPolicy(snapshot, { failOn, maxTokens });
+
+      const stepSummaryFlag = flags["step-summary"];
+      const stepSummaryPath =
+        typeof stepSummaryFlag === "string" && stepSummaryFlag.trim().length > 0
+          ? stepSummaryFlag.trim()
+          : stepSummaryFlag === true
+            ? process.env.GITHUB_STEP_SUMMARY
+            : undefined;
+      if (stepSummaryPath) {
+        const resolvedSummary = path.resolve(stepSummaryPath);
+        fs.mkdirSync(path.dirname(resolvedSummary), { recursive: true });
+        const statusLine = policy.passed
+          ? `\n> **Policy Gate: PASS** (\`fail-on=${failOn}\`${maxTokens !== undefined ? `, max-tokens=${maxTokens.toLocaleString()}` : ""})\n`
+          : `\n> **Policy Gate: FAIL** (exit code \`${policy.exitCode}\`) — ${policy.reasons.join("; ")}\n`;
+        const sarifLine = sarifOut ? `\n- **SARIF 2.1.0 Report**: \`${sarifOut}\`\n` : "";
+        fs.appendFileSync(
+          resolvedSummary,
+          `${formatSnapshotMarkdown(snapshot)}${sarifLine}${statusLine}\n`,
+          "utf8"
+        );
+      }
+
       if (!policy.passed) {
         if (outputFormat === "markdown") {
           for (const reason of policy.reasons) {

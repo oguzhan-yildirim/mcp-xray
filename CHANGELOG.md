@@ -4,6 +4,16 @@ All notable changes to **MCP X-Ray** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2027-01-02
+
+### Added
+- **Reusable Composite GitHub Action (`action.yml`):** Added `oguzhan-yildirim/mcp-xray@v1` (`MCP X-Ray Security & Token Audit`) with `config`, `fail-on`, `max-tokens`, `sarif-out`, `upload-sarif`, and `node-version` inputs plus `sarif-file`, `exit-code`, `health-grade`, and `total-tokens` outputs.
+- **GitHub Actions Runner & Step Summary (`scripts/action-run.mjs` & `--step-summary`):** Works cleanly on fresh repository checkouts without committed `dist/`, writes rich Markdown reports to `$GITHUB_STEP_SUMMARY`, emits inline workflow annotations, and preserves `sarif-file` / `exit-code` outputs even when policy gates fail.
+
+### Fixed & Updated
+- **Deduplicated `--config` discovery:** Passing `--config=.mcp.json` inside a project containing `.mcp.json` no longer scans the same config file twice or triggers false `COLL-001` duplicate tool alerts.
+- **Dependency maintenance (PR #10):** Updated `@modelcontextprotocol/ext-apps`, `@modelcontextprotocol/sdk`, `esbuild`, `lucide-react`, `@types/node`, and `@types/react` via Dependabot.
+
 ## [1.1.1] - 2026-12-20
 
 ### Added

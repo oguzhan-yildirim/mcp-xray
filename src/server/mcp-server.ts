@@ -9,7 +9,7 @@ import { XRayEngine } from "./engine.js";
 import { buildReportFromRawTools, type RawMcpTool } from "./prober.js";
 import { buildSarifLog } from "./sarif.js";
 
-export const VERSION = "1.1.1";
+export const VERSION = "1.2.0";
 
 /** Known MCP App UI hosts whose client name may predate explicit extension capability advertisement. */
 const UI_CLIENTS = /\b(?:antigravity|mcp-xray)\b/i;

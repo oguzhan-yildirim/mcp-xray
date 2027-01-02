@@ -860,6 +860,15 @@ function readTomlMcpFile(
   }
 }
 
+function canonicalFilePath(filePath: string): string {
+  const resolved = path.resolve(filePath);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
+
 /**
  * Safely discover all MCP server configurations across Antigravity (global + plugins),
  * Claude Code, Cursor, Codex, optional project `.mcp.json`, and optional custom config path.
@@ -867,6 +876,9 @@ function readTomlMcpFile(
 export function discoverMcpConfigs(options: DiscoveryOptions = {}): DiscoveryResult {
   const homeDir = path.resolve(options.homeDir ?? os.homedir());
   const projectDir = options.projectDir ? path.resolve(options.projectDir) : undefined;
+  const customCanonical = options.customConfigPath
+    ? canonicalFilePath(options.customConfigPath)
+    : undefined;
   const servers: DiscoveredServerConfig[] = [];
   const launchSpecs = new Map<string, ServerLaunchSpec>();
   const scannedLocations: ScannedLocation[] = [];
@@ -980,45 +992,53 @@ export function discoverMcpConfigs(options: DiscoveryOptions = {}): DiscoveryRes
     scannedLocations
   );
 
-  // 6. Optional project-level .mcp.json
+  // 6. Optional project-level .mcp.json (skip if identical to explicit customConfigPath)
   if (projectDir) {
     const projMcp = path.join(projectDir, ".mcp.json");
     if (fs.existsSync(projMcp)) {
-      readJsonMcpFile(
-        projMcp,
-        "project",
-        homeDir,
-        usedIds,
-        servers,
-        launchSpecs,
-        scannedLocations
-      );
+      const projCanonical = canonicalFilePath(projMcp);
+      if (!customCanonical || projCanonical !== customCanonical) {
+        readJsonMcpFile(
+          projMcp,
+          "project",
+          homeDir,
+          usedIds,
+          servers,
+          launchSpecs,
+          scannedLocations
+        );
+      }
     }
   }
 
-  // 7. Optional custom config path (JSON/JSONC or TOML)
+  // 7. Optional custom config path (JSON/JSONC or TOML; deduplicated against already-scanned files)
   if (options.customConfigPath) {
     const resolvedCustom = path.resolve(options.customConfigPath);
-    if (resolvedCustom.endsWith(".toml")) {
-      readTomlMcpFile(
-        resolvedCustom,
-        "custom",
-        homeDir,
-        usedIds,
-        servers,
-        launchSpecs,
-        scannedLocations
-      );
-    } else {
-      readJsonMcpFile(
-        resolvedCustom,
-        "custom",
-        homeDir,
-        usedIds,
-        servers,
-        launchSpecs,
-        scannedLocations
-      );
+    const alreadyScanned = scannedLocations.some(
+      (loc) => loc.exists && canonicalFilePath(loc.path) === customCanonical
+    );
+    if (!alreadyScanned) {
+      if (resolvedCustom.endsWith(".toml")) {
+        readTomlMcpFile(
+          resolvedCustom,
+          "custom",
+          homeDir,
+          usedIds,
+          servers,
+          launchSpecs,
+          scannedLocations
+        );
+      } else {
+        readJsonMcpFile(
+          resolvedCustom,
+          "custom",
+          homeDir,
+          usedIds,
+          servers,
+          launchSpecs,
+          scannedLocations
+        );
+      }
     }
   }
 

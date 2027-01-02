@@ -1,0 +1,79 @@
+name: 'MCP X-Ray Security & Token Audit'
+description: 'Audit MCP server configs for tool-poisoning prompt injections, hidden Unicode smuggling, tool collisions, and context-token bloat with OASIS SARIF 2.1.0 output.'
+author: 'Oğuzhan Yıldırım'
+
+branding:
+  icon: 'shield'
+  color: 'orange'
+
+inputs:
+  config:
+    description: 'Optional path to an MCP config JSON/JSONC/TOML file to audit (e.g. .mcp.json). Auto-discovers .mcp.json and standard agent configs if omitted.'
+    required: false
+    default: ''
+  fail-on:
+    description: 'Minimum severity threshold that fails the workflow with exit code 2 (critical, high, medium, low, none).'
+    required: false
+    default: 'high'
+  max-tokens:
+    description: 'Optional maximum MCP context-token budget per turn. Exits with code 3 when total MCP token tax exceeds this budget.'
+    required: false
+    default: ''
+  sarif-out:
+    description: 'Output file path for the OASIS SARIF 2.1.0 report (compatible with GitHub Code Scanning).'
+    required: false
+    default: 'mcp-xray.sarif'
+  upload-sarif:
+    description: 'Set to true to upload the generated SARIF 2.1.0 report to GitHub Code Scanning via github/codeql-action/upload-sarif@v3 (requires security-events: write permission). Alternatively, pass outputs.sarif-file to github/codeql-action/upload-sarif@v3.'
+    required: false
+    default: 'false'
+  node-version:
+    description: 'Node.js version to install for running MCP X-Ray.'
+    required: false
+    default: '22'
+
+outputs:
+  sarif-file:
+    description: 'Path to the generated OASIS SARIF 2.1.0 report file.'
+    value: ${{ steps.audit.outputs.sarif-file }}
+  exit-code:
+    description: 'Numeric policy exit code (0 = pass, 2 = security finding threshold reached, 3 = token budget exceeded).'
+    value: ${{ steps.audit.outputs.exit-code }}
+  health-grade:
+    description: 'Computed MCP X-Ray Health Grade (A-F).'
+    value: ${{ steps.audit.outputs.health-grade }}
+  total-tokens:
+    description: 'Total estimated MCP context-token tax per turn.'
+    value: ${{ steps.audit.outputs.total-tokens }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run MCP X-Ray Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_SARIF_OUT: ${{ inputs.sarif-out }}
+        MCP_XRAY_DEFER_EXIT: '1'
+      run: node "${{ github.action_path }}/scripts/action-run.mjs"
+
+    - name: Upload SARIF 2.1.0 report to GitHub Code Scanning
+      if: inputs.upload-sarif == 'true' && steps.audit.outputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.audit.outputs.sarif-file }}
+
+    - name: Enforce MCP X-Ray policy gate
+      if: steps.audit.outputs.exit-code != '0'
+      shell: bash
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit-code }}
+      run: exit "$AUDIT_EXIT_CODE"

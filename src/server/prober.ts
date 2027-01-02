@@ -387,7 +387,7 @@ export async function probeStdioServer(
   }
 
   const client = new Client(
-    { name: "mcp-xray-prober", version: "1.1.1" },
+    { name: "mcp-xray-prober", version: "1.2.0" },
     { capabilities: {} }
   );
 

@@ -134,25 +134,61 @@ npx mcp-xray audit --format=sarif --sarif-out=mcp-xray.sarif
 npx mcp-xray audit --fail-on=high --max-tokens=12000 --sarif-out=mcp-xray.sarif
 ```
 
-### 4. GitHub Actions & Code Scanning CI Gate (SARIF 2.1.0)
+### 4. GitHub Action (CI Gate & SARIF Code Scanning)
 
-Block MCP tool-poisoning regressions and runaway context-token bloat directly on every Pull Request:
+Block MCP tool-poisoning prompt injections, hidden Unicode smuggling, tool collisions, and runaway context-token bloat directly on every Pull Request using the reusable **MCP X-Ray GitHub Action**:
 
 ```yaml
-- name: Audit MCP configs & export SARIF 2.1.0
-  run: |
-    npx -y github:oguzhan-yildirim/mcp-xray audit \
-      --config=.mcp.json \
-      --fail-on=high \
-      --max-tokens=15000 \
-      --sarif-out=mcp-xray.sarif
+name: MCP Security & Token Audit
 
-- name: Upload SARIF to GitHub Security tab
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: mcp-xray.sarif
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write # required only when uploading SARIF to Code Scanning
+
+jobs:
+  mcp-xray:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit MCP configs & token budget
+        id: xray
+        uses: oguzhan-yildirim/mcp-xray@v1
+        with:
+          config: .mcp.json        # optional; auto-discovers .mcp.json if omitted
+          fail-on: high            # critical | high | medium | low | none
+          max-tokens: '15000'      # optional per-turn token budget gate (exit code 3)
+          sarif-out: mcp-xray.sarif
+
+      - name: Upload SARIF 2.1.0 to GitHub Code Scanning
+        if: always() && steps.xray.outputs.sarif-file != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.xray.outputs.sarif-file }}
 ```
+
+> **Tip:** You can also set `upload-sarif: 'true'` directly on `oguzhan-yildirim/mcp-xray@v1` to upload SARIF automatically before the policy gate exits. Every run appends a formatted Markdown audit report to `$GITHUB_STEP_SUMMARY`.
+
+| Input | Default | Description |
+| :--- | :--- | :--- |
+| `config` | `''` | Optional path to a JSON/JSONC/TOML MCP config (e.g. `.mcp.json`). Auto-discovers if omitted. |
+| `fail-on` | `'high'` | Minimum severity that fails the workflow with exit code `2` (`critical`, `high`, `medium`, `low`, `none`). |
+| `max-tokens` | `''` | Optional per-turn MCP context-token cap; exits with code `3` when exceeded. |
+| `sarif-out` | `'mcp-xray.sarif'` | Output path for the OASIS SARIF 2.1.0 report. |
+| `upload-sarif` | `'false'` | Automatically run `github/codeql-action/upload-sarif@v3` when `'true'` (requires `security-events: write`). |
+| `node-version` | `'22'` | Node.js runtime version. |
+
+| Output | Description |
+| :--- | :--- |
+| `sarif-file` | Path to the generated OASIS SARIF 2.1.0 report (pair with `github/codeql-action/upload-sarif@v3`). |
+| `exit-code` | Numeric policy exit code (`0` = pass, `2` = security finding threshold hit, `3` = token budget exceeded). |
+| `health-grade` | Computed Health Grade (`A`–`F`). |
+| `total-tokens` | Total estimated MCP context-token tax per turn. |
 
 ---
 
